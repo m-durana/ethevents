@@ -62,12 +62,13 @@ app.get("/api/food/status", (req, res) => {
     ));
 });
 
-app.use("/food", express.static(CLIENT_ROOT, {
-    extensions: ["html"],
-    index: "index.html",
-}));
-app.get("/food/*path", (req, res) => {
-    res.sendFile(path.join(CLIENT_ROOT, "index.html"));
+// Only the page's own files: the folder also holds this server, its packages and backups.
+// Anything else is a real 404, so that no made-up address counts as a page.
+const PUBLIC_FILE = /^\/(?:|index\.html|index\.js|event-utils\.js|styles\.css|apero\.jpg|favicon\/[\w.-]+)$/;
+const publicFiles = express.static(CLIENT_ROOT, { index: "index.html", redirect: true });
+app.use("/food", (req, res, next) => PUBLIC_FILE.test(req.path) ? publicFiles(req, res, next) : next());
+app.use("/food", (req, res) => {
+    res.status(404).type("text").send("Not found");
 });
 
 ;(async function initialCache() {
